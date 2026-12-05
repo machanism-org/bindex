@@ -1,9 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/machanism-org/bindex-core/refs/heads/main/src/main/resources/schema/bindex-schema-v2.json",
-  "id": "org.machanism.machai:bindex-mcp-server:1.4.3",
+  "id": "org.machanism.machai:bindex-mcp-server:1.5.0",
   "name": "org.machanism.machai:bindex-mcp-server",
-  "version": "1.4.3",
-  "description": "Bindex MCP Server is a Java 17 standalone Model Context Protocol server distribution that combines org.machanism.machai:bindex-core with the org.machanism.machai:machai-mcp-server runtime. It exposes Bindex metadata retrieval, metadata registration, schema-oriented descriptor validation, and natural-language library recommendation to MCP-compatible AI clients and automation. Bindex descriptors identify software artifacts through coordinates, versions, purpose, classification, integrations, dependencies, examples, and configuration guidance. The server retrieves complete or GraphQL-style filtered descriptors, registers records supplied as JSON objects, project-relative files, or remote URLs, and recommends reusable libraries from natural-language requirements. Recommendations use AI-generated classifications and embeddings together with language, architectural-layer, similarity-score, and version-aware filtering over a MongoDB-backed repository. The executable entry point is org.machanism.machai.mcp.server.McpServer. It communicates through STDIO when no port is supplied, or serves MCP over HTTP at /mcp when started with a port; streamable session-capable HTTP is available with the session option. Configure GenAI and embedding services for registration and semantic recommendation workflows.",
+  "version": "1.5.0",
+  "description": "Bindex MCP Server is a standalone Java 17 Model Context Protocol server distribution combining Bindex Core and the Machai MCP Server runtime. It exposes get_bindex, pick_libraries, register_bindex, and register_bindex_json to MCP-compatible AI clients and automation. Clients retrieve full or GraphQL-style top-level filtered descriptors by artifact coordinates, project-relative file or URL; register JSON objects, local files or URLs; and discover reusable libraries from natural-language requirements. Bindex metadata describes artifacts, classifications, integrations, dependencies, usage examples and configuration. Semantic recommendations combine GenAI classification, embeddings, MongoDB vector search, language and architecture filters, similarity thresholds and Maven version selection. The executable org.machanism.machai.mcp.server.McpServer serves STDIO by default or MCP over HTTP at /mcp with optional streamable sessions. AI and embedding providers and MongoDB connectivity must be configured for the relevant workflows. The distribution contains no local Java implementation; its capabilities come from its dependencies. Descriptor loading checks JSON parsing and model mapping, not full JSON Schema validation.",
   "authors": [
     {
       "name": "Viktor Tovstyi",
@@ -17,13 +17,15 @@
   ],
   "license": "Apache License, Version 2.0",
   "classification": {
-    "type": "MCP server",
+    "type": "MCP server distribution",
     "domains": [
       "Model Context Protocol",
-      "AI-assisted development",
-      "Library metadata management",
-      "Semantic library discovery",
-      "Build automation"
+      "AI-assisted software development",
+      "Library metadata indexing and registration",
+      "Semantic library discovery and recommendation",
+      "Software dependency selection",
+      "MongoDB vector search",
+      "Maven build automation"
     ],
     "languages": [
       {
@@ -36,11 +38,11 @@
       "Infrastructure"
     ],
     "usageContext": [
-      "MCP-compatible AI clients",
-      "Local developer tooling",
-      "HTTP service integrations",
-      "Maven project workflows",
-      "Automated metadata registration and library recommendation"
+      "MCP-compatible AI assistants and coding agents",
+      "Local STDIO tool integration",
+      "Stateless or streamable HTTP MCP services",
+      "Library maintainers registering Bindex descriptors",
+      "Maven project library discovery and automation"
     ],
     "targetEnvironment": [
       "Java"
@@ -52,78 +54,61 @@
       "CodeMie"
     ]
   },
-  "constructors": [
+  "constructors": [],
+  "features": [
     {
       "package": "org.machanism.machai.mcp.server",
-      "signature": "org.machanism.machai.mcp.server.McpServer main(java.lang.String[] args)",
-      "description": "The packaged application entry point starts the Machai MCP runtime with Bindex capabilities. Without a port option it uses STDIO. A port starts HTTP transport, and the session option enables streamable session-capable HTTP transport.",
+      "name": "Start the Bindex MCP server",
+      "signature": "public static void org.machanism.machai.mcp.server.McpServer.main(java.lang.String[] args) throws java.lang.Exception",
+      "description": "Starts the dependency-provided MCP runtime and discovers the bundled Bindex tools. No port selects STDIO; --port selects HTTP at /mcp, and --session selects streamable HTTP. --projectDir supplies the tool workspace and --config selects a readable properties file.",
       "examples": [
         {
-          "snippet": "java -jar bindex-mcp-server-1.4.3.jar --projectDir /path/to/project",
-          "description": "Launch the server as a local STDIO MCP process for the project workspace, then configure an MCP client to communicate with its standard input and output streams."
+          "snippet": "java -jar target/machai/bindex-mcp-server/releases/bindex-mcp-server-1.5.0.jar --projectDir . --config mcp.properties --port 45000",
+          "description": "After building the executable assembly with the pack profile and creating mcp.properties in the project root, start stateless HTTP and connect an MCP client to http://localhost:45000/mcp. Omit --port to use STDIO or add --session for streamable HTTP."
         }
       ]
     }
   ],
-  "features": [
+  "customizations": [
     {
-      "package": "org.machanism.machai.mcp.server",
-      "name": "Start Bindex MCP server",
-      "signature": "org.machanism.machai.mcp.server.McpServer main(java.lang.String[] args)",
-      "description": "Runs the executable Bindex MCP server and publishes Bindex metadata retrieval, registration, and natural-language library recommendation operations. HTTP clients connect to the /mcp endpoint after the server starts with a port.",
-      "examples": [
-        {
-          "snippet": "java -jar bindex-mcp-server-1.4.3.jar --port 8080 --projectDir /path/to/project",
-          "description": "Start stateless HTTP MCP transport on port 8080, then connect a compatible client to http://localhost:8080/mcp to use Bindex operations."
-        },
-        {
-          "snippet": "java -jar bindex-mcp-server-1.4.3.jar --port 8080 --session --projectDir /path/to/project",
-          "description": "Start streamable session-capable HTTP transport for a client that supports session-aware MCP communication."
-        }
-      ]
+      "name": "MCP runtime configuration",
+      "description": "Use --config to load a readable properties file, --projectDir to set the project workspace, and --name or --version to override server metadata. The optional enabledTools property restricts discovered functions.",
+      "type": "configuration"
     },
     {
-      "package": "org.machanism.machai.bindex",
-      "name": "Register and recommend Bindex metadata",
-      "signature": "org.machanism.machai.mcp.server.McpServer main(java.lang.String[] args)",
-      "description": "The Bindex Core-backed MCP operations retrieve a descriptor, register a Bindex JSON file or JSON object, and find recommended libraries from a natural-language requirement. Registration normalizes metadata and can generate classification and embeddings. Recommendation uses configured semantic search, repository, and relevance settings.",
-      "examples": [
-        {
-          "snippet": "mvn org.machanism.machai:mcp-server-maven-plugin:1.4.3:stateless -Dmcp.port=8080 -Dmcp.config=/path/to/mcp.properties",
-          "description": "Resolve and run the related Maven plugin, configure it with a readable Machai MCP properties file, then connect an MCP client to register a bindex.json document or request matching libraries."
-        }
-      ]
+      "name": "GenAI, embedding and repository settings",
+      "description": "Set gw.model or pick.model for classification and embedding.model for vectors. OpenAI, Anthropic and CodeMie provide generation routes; use OpenAI or a compatible CodeMie route for embeddings. Provide the corresponding provider credentials, BINDEX_REPO_URL, and optional BINDEX_USER and BINDEX_PASSWORD. Embedding dimensions must match the MongoDB vector index. The pick_libraries score and limits arguments control similarity filtering and candidate search.",
+      "type": "configuration"
     }
   ],
   "examples": [
     {
-      "title": "Build, configure, and run a local STDIO MCP server",
-      "description": "This scenario installs the server from source and lets a local MCP client launch it as a STDIO subprocess for a project workspace.",
+      "title": "Build, configure and invoke a local STDIO server on Windows",
+      "description": "Build the runnable release assembly rather than the ordinary Maven JAR, configure its repository and AI providers, and use it from a local MCP client.",
       "steps": [
-        "Install Java 17 or later and Apache Maven.",
-        "Clone the project and run mvn clean install from the project root to build the artifact.",
-        "Configure MongoDB access through BINDEX_REPO_URL and any required BINDEX_USER and BINDEX_PASSWORD values.",
-        "Configure a generation or classification model with gw.model or pick.model and a compatible embedding.model; provide provider credentials such as OPENAI_API_KEY, ANTHROPIC_API_KEY, or GENAI_USERNAME and GENAI_PASSWORD when required.",
-        "Configure an MCP-compatible client to launch java -jar bindex-mcp-server-1.4.3.jar --projectDir /path/to/project.",
-        "Use the connected client to retrieve Bindex metadata, register a bindex.json document, or request library recommendations."
+        "Install a Java 17 or newer JDK and Apache Maven. Clone https://github.com/machanism-org/bindex-mcp-server and open a command prompt in the project root.",
+        "Set a writable assembly output directory and build the distribution: set MACHANISM_PACK_DIR=target followed by mvn -Ppack install. The executable assembly is written to target/machai/bindex-mcp-server/releases/bindex-mcp-server-1.5.0.jar. Alternatively download the executable release JAR from https://sourceforge.net/projects/machanism/files/machai/bindex-mcp-server/releases/.",
+        "Create mcp.properties in the project root with gw.model=OpenAI:gpt-4o-mini and embedding.model=OpenAI:text-embedding-3-small. Use models available to your provider and ensure the embedding dimensions match the MongoDB vector index.",
+        "Set OPENAI_API_KEY, BINDEX_REPO_URL, and, if required, BINDEX_USER and BINDEX_PASSWORD in the environment inherited by the MCP client. Registration needs repository write permissions.",
+        "Configure the MCP client to launch java with arguments -jar, target/machai/bindex-mcp-server/releases/bindex-mcp-server-1.5.0.jar, --projectDir, ., --config, and mcp.properties, using this project root as its working directory.",
+        "Connect over STDIO and call get_bindex with an artifact ID, register_bindex with a project-relative bindex.json file, or pick_libraries with a natural-language requirement. Independently validate metadata against the Bindex v2 JSON Schema before registration."
       ]
     },
     {
-      "title": "Run an HTTP MCP service for team automation",
-      "description": "This scenario runs the packaged component as an HTTP MCP service that remote automation or team clients can invoke.",
+      "title": "Serve Bindex tools over HTTP",
+      "description": "Use the same executable release to provide a local HTTP MCP endpoint for development automation.",
       "steps": [
-        "Download bindex-mcp-server-1.4.3.jar or build the project with Maven.",
-        "Configure repository and AI provider settings before startup when registration or semantic recommendation is required.",
-        "Run java -jar bindex-mcp-server-1.4.3.jar --port 8080 --projectDir /path/to/project.",
-        "Configure an MCP-compatible HTTP client to connect to http://localhost:8080/mcp.",
-        "Add --session to the startup command when the client requires streamable session-aware HTTP transport.",
-        "Invoke Bindex retrieval, registration, and recommendation operations to maintain artifact metadata and discover libraries matching stated development needs."
+        "Install Java 17 or later and download the executable release JAR from https://sourceforge.net/projects/machanism/files/machai/bindex-mcp-server/releases/, or build it with the pack profile as described above.",
+        "Create mcp.properties in the project root containing gw.model and embedding.model values. Set the selected provider credentials and the BINDEX_REPO_URL environment variable; configure repository credentials if needed.",
+        "From the project root run java -jar target/machai/bindex-mcp-server/releases/bindex-mcp-server-1.5.0.jar --projectDir . --config mcp.properties --port 45000. If using a downloaded release, use its actual relative path instead.",
+        "Connect an MCP-compatible HTTP client to http://localhost:45000/mcp. Add --session to the server command when session-aware streamable HTTP is required.",
+        "Invoke pick_libraries with a development requirement and inspect a recommended coordinate using get_bindex. To publish metadata, validate the descriptor independently against the schema and use register_bindex or register_bindex_json."
       ]
     }
   ],
   "dependencies": [
-    "org.machanism.machai:bindex-core:1.4.3",
-    "org.machanism.machai:machai-mcp-server:1.4.3",
+    "org.machanism.machai:bindex-core:1.5.0",
+    "org.machanism.machai:machai-mcp-server:1.5.0",
     "org.slf4j:slf4j-api:2.0.17"
   ],
   "location": {
@@ -132,7 +117,7 @@
     "coordinates": {
       "group": "org.machanism.machai",
       "artifactId": "bindex-mcp-server",
-      "version": "1.4.3",
+      "version": "1.5.0",
       "extension": "jar"
     }
   }
